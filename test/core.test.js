@@ -70,6 +70,9 @@ test("parseMapId accepts ids and urls", () => {
   assert.equal(parseMapId("https://www.geoguessr.com/map-maker/62d9a756"), "62d9a756");
   assert.equal(parseMapId("https://www.geoguessr.com/maps/62d9a756/?x=1"), "62d9a756");
   assert.equal(parseMapId("  62d9a756  "), "62d9a756");
+  assert.equal(parseMapId("https://www.geoguessr.com/de/maps/62d9a756"), "62d9a756");
+  assert.equal(parseMapId("geoguessr.com/map-maker/62d9a756"), "62d9a756");
+  assert.equal(parseMapId("http://www.geoguessr.com/pt-br/map-maker/62d9a756"), "62d9a756");
   assert.equal(parseMapId("https://example.com/hello"), null);
   assert.equal(parseMapId("not an id!"), null);
   assert.equal(parseMapId(""), null);

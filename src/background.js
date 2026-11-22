@@ -2,11 +2,9 @@ import { makeFetchJson, getLikedMapIds } from "./api.js";
 import { handleGuess } from "./handleGuess.js";
 
 const LIKED_TTL = 3600000;
-const DEBOUNCE = 1500;
+const LIKED_MIN_AGE = 60000;
 const DEFAULTS = { enabled: true, threshold: 3500, mapId: null };
-const GUESS_URL = /^https:\/\/www\.geoguessr\.com\/api\/v3\/games\/([A-Za-z0-9]+)$/;
-
-const timers = new Map();
+const GUESS_URL = /^https:\/\/www\.geoguessr\.com\/api\/v3\/games\/[A-Za-z0-9]+(?:\?.*)?$/;
 
 function tabFetchJson(tabId) {
   return makeFetchJson(async (url, init) => {
@@ -15,37 +13,54 @@ function tabFetchJson(tabId) {
   });
 }
 
-async function likedIdsVia(fetchJson) {
+async function likedIdsVia(fetchJson, { refresh = false } = {}) {
   const { likedCache } = await browser.storage.local.get("likedCache");
-  if (likedCache && Date.now() - likedCache.at < LIKED_TTL) return likedCache.ids;
+  const age = likedCache ? Date.now() - likedCache.at : Infinity;
+  if (age < (refresh ? LIKED_MIN_AGE : LIKED_TTL)) return likedCache.ids;
   const ids = await getLikedMapIds(fetchJson);
   await browser.storage.local.set({ likedCache: { ids, at: Date.now() } });
   return ids;
 }
 
-async function run(token, tabId) {
+async function run(game, tabId) {
   const { settings, totalAdded = 0 } = await browser.storage.local.get(["settings", "totalAdded"]);
   const fetchJson = tabFetchJson(tabId);
   const status = await handleGuess({
-    token,
+    game,
     fetchJson,
     settings: { ...DEFAULTS, ...settings },
-    likedIds: () => likedIdsVia(fetchJson),
+    likedIds: (opts) => likedIdsVia(fetchJson, opts),
     now: Date.now(),
   });
-  await browser.storage.local.set({ status, totalAdded: totalAdded + status.added });
+  const update = { status, totalAdded: totalAdded + status.added };
+  if (status.added) update.lastSave = { message: status.message, at: status.at };
+  await browser.storage.local.set(update);
 }
 
-browser.webRequest.onCompleted.addListener(
+function readResponse(requestId, onJson) {
+  const filter = browser.webRequest.filterResponseData(requestId);
+  const decoder = new TextDecoder();
+  let text = "";
+  filter.ondata = (e) => {
+    text += decoder.decode(e.data, { stream: true });
+    filter.write(e.data);
+  };
+  filter.onstop = () => {
+    filter.close();
+    try {
+      onJson(JSON.parse(text + decoder.decode()));
+    } catch {}
+  };
+  filter.onerror = () => filter.disconnect();
+}
+
+browser.webRequest.onBeforeRequest.addListener(
   (details) => {
-    if (details.method !== "POST" || details.statusCode !== 200 || details.tabId < 0) return;
-    const token = details.url.match(GUESS_URL)?.[1];
-    if (!token) return;
-    clearTimeout(timers.get(token));
-    timers.set(token, setTimeout(() => {
-      timers.delete(token);
-      run(token, details.tabId).catch((e) => console.error("GeoMisses", e));
-    }, DEBOUNCE));
+    if (details.method !== "POST" || details.tabId < 0 || !GUESS_URL.test(details.url)) return;
+    readResponse(details.requestId, (game) => {
+      if (game?.player?.guesses) run(game, details.tabId).catch((e) => console.error("GeoMisses", e));
+    });
   },
   { urls: ["https://www.geoguessr.com/api/v3/games/*"] },
+  ["blocking"],
 );

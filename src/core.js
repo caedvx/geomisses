@@ -47,6 +47,6 @@ export function mergeLocations(existing, added) {
 export function parseMapId(input) {
   const s = (input ?? "").trim();
   if (/^[A-Za-z0-9-]+$/.test(s)) return s;
-  const m = s.match(/^https:\/\/(?:www\.)?geoguessr\.com\/(?:map-maker|maps)\/([A-Za-z0-9-]+)\/?(?:[?#].*)?$/);
+  const m = s.match(/^(?:https?:\/\/)?(?:www\.)?geoguessr\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:map-maker|maps)\/([A-Za-z0-9-]+)\/?(?:[?#].*)?$/);
   return m ? m[1] : null;
 }

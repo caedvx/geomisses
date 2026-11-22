@@ -34,4 +34,5 @@ a { display: inline-block; margin-top: 6px; color: var(--accent); }
 .error { color: var(--error); margin: 4px 0 0; }
 .stats { border-top: 1px solid var(--line); padding-top: 10px; margin: 0; }
 .stats strong { font-size: 20px; }
-#status { color: var(--muted); margin: 4px 0 0; }
+#status, #lastSave { color: var(--muted); margin: 4px 0 0; }
+#lastSave:empty { display: none; }

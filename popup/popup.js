@@ -12,7 +12,7 @@ function ago(at) {
 }
 
 async function load() {
-  const { settings: stored, status, totalAdded = 0 } = await browser.storage.local.get(["settings", "status", "totalAdded"]);
+  const { settings: stored, status, lastSave, totalAdded = 0 } = await browser.storage.local.get(["settings", "status", "lastSave", "totalAdded"]);
   const settings = { ...DEFAULTS, ...stored };
   $("enabled").checked = settings.enabled;
   $("threshold").value = settings.threshold;
@@ -20,6 +20,7 @@ async function load() {
   $("mapLink").hidden = !settings.mapId;
   if (settings.mapId) $("mapLink").href = `https://www.geoguessr.com/maps/${settings.mapId}`;
   $("total").textContent = totalAdded;
+  if (lastSave) $("lastSave").textContent = `Last save: ${lastSave.message} · ${ago(lastSave.at)}`;
   if (status) $("status").textContent = `${status.message} · ${ago(status.at)}`;
   return settings;
 }

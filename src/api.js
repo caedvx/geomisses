@@ -1,5 +1,6 @@
 const BASE = "https://www.geoguessr.com/api";
 const PAGE = 100;
+const MAX_PAGES = 20;
 
 export class ApiError extends Error {
   constructor(status, url) {
@@ -21,28 +22,26 @@ export function makeFetchJson(fetchImpl) {
   };
 }
 
-export function getGame(fetchJson, token) {
-  return fetchJson(`${BASE}/v3/games/${token}`);
-}
-
 export async function getLikedMapIds(fetchJson) {
-  const ids = [];
-  for (let page = 0; ; page++) {
+  const ids = new Set();
+  for (let page = 0; page < MAX_PAGES; page++) {
     const items = (await fetchJson(`${BASE}/v3/likes?count=${PAGE}&page=${page}`)) ?? [];
-    for (const item of items) {
-      const id = item.id ?? item.mapId ?? item.slug;
-      if (id) ids.push(id);
-    }
-    if (items.length < PAGE) return ids;
+    const before = ids.size;
+    for (const item of items) for (const id of [item.id, item.mapId, item.slug]) if (id) ids.add(id);
+    if (items.length < PAGE || ids.size === before) break;
   }
+  return [...ids];
 }
 
 export async function getDraft(fetchJson, mapId) {
   const draft = await fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}`);
-  return { draft, locations: draft.coordinates ?? draft.customCoordinates ?? [] };
+  const a = draft.coordinates ?? [];
+  const b = draft.customCoordinates ?? [];
+  return { draft, locations: a.length >= b.length ? a : b };
 }
 
-export function saveDraft(fetchJson, mapId, draft, locations) {
+export async function saveDraft(fetchJson, mapId, draft, locations, previousCount = 0) {
+  if (locations.length < previousCount) throw new Error("Refusing to shrink the misses map");
   const { coordinates, ...rest } = draft;
   return fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}`, {
     method: "PUT",

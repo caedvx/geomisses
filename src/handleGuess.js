@@ -1,15 +1,17 @@
 import { isNmpz, missesFromGame, mergeLocations } from "./core.js";
-import { ApiError, getGame, getDraft, saveDraft, publishDraft } from "./api.js";
+import { ApiError, getDraft, saveDraft, publishDraft } from "./api.js";
 
-export async function handleGuess({ token, fetchJson, settings, likedIds, now }) {
+const MIN_PUBLISH = 5;
+
+export async function handleGuess({ game, fetchJson, settings, likedIds, now }) {
   const status = (state, added, message) => ({ state, added, message, at: now });
   if (!settings.enabled) return status("skipped", 0, "Paused");
   if (!settings.mapId) return status("skipped", 0, "No misses map set");
+  if (!isNmpz(game)) return status("skipped", 0, "Not NMPZ");
 
   try {
-    const game = await getGame(fetchJson, token);
-    if (!isNmpz(game)) return status("skipped", 0, "Not NMPZ");
-    if (!(await likedIds()).includes(game.map)) return status("skipped", 0, `${game.mapName} is not a liked map`);
+    const liked = (await likedIds()).includes(game.map) || (await likedIds({ refresh: true })).includes(game.map);
+    if (!liked) return status("skipped", 0, `${game.mapName} is not a liked map`);
 
     const misses = missesFromGame(game, settings.threshold);
     if (!misses.length) return status("skipped", 0, "No misses this game");
@@ -18,17 +20,19 @@ export async function handleGuess({ token, fetchJson, settings, likedIds, now })
     const { merged, addedCount } = mergeLocations(locations, misses);
     if (!addedCount) return status("skipped", 0, "Misses already saved");
 
-    await saveDraft(fetchJson, settings.mapId, draft, merged);
+    await saveDraft(fetchJson, settings.mapId, draft, merged, locations.length);
     const saved = `Saved ${addedCount} from ${game.mapName}`;
+    if (merged.length < MIN_PUBLISH) {
+      return status("saved-unpublished", addedCount, `${saved}, publishes once the map has ${MIN_PUBLISH} locations`);
+    }
     try {
       await publishDraft(fetchJson, settings.mapId);
     } catch (e) {
-      if (!(e instanceof ApiError)) throw e;
-      return status("saved-unpublished", addedCount, `${saved}, publishes once the map has 5 locations`);
+      return status("error", addedCount, `${saved} but publish failed: ${e.message}`);
     }
     return status("saved", addedCount, saved);
   } catch (e) {
-    if (e instanceof ApiError && (e.status === 401 || e.status === 403)) return status("login", 0, "Log in to GeoGuessr");
+    if (e instanceof ApiError && e.status === 401) return status("login", 0, "Log in to GeoGuessr");
     return status("error", 0, e.message);
   }
 }
