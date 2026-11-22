@@ -29,29 +29,42 @@ test("getDraft reads coordinates or customCoordinates", async () => {
   assert.deepEqual((await getDraft(fake([{ name: "a" }]), "m")).locations, []);
 });
 
-test("saveDraft PUTs customCoordinates and keeps draft fields", async () => {
-  const f = fake([{ id: "m" }]);
-  const locs = [{ lat: 1, lng: 2 }];
-  await saveDraft(f, "m", { name: "NMPZ Misses", coordinates: [] }, locs);
+test("saveDraft PUTs the map maker's body with the next version", async () => {
+  const f = fake([{}]);
+  const draft = {
+    slug: "m", name: "NMPZ Misses", description: "", highlighted: false,
+    avatar: { background: "sunrise" }, mode: "coordinates", regions: null, coordinates: [],
+    created: "x", updated: "y", tags: [], maxErrorDistance: 17499125, hasCustomErrorDistance: false,
+    image: null, collaborators: null, version: 11,
+  };
+  const locs = [
+    { lat: 1, lng: 2, heading: 3, pitch: 0, zoom: 0, panoId: "P", countryCode: null, stateCode: null, cityCode: null },
+    { lat: 5, lng: 6, heading: 7, pitch: 0, zoom: 0, panoId: null, extra: { tags: ["A", "100"] } },
+  ];
+  await saveDraft(f, "m", draft, locs);
   const { url, init } = f.calls[0];
   assert.equal(url, "https://www.geoguessr.com/api/v4/user-maps/drafts/m");
   assert.equal(init.method, "PUT");
-  const body = JSON.parse(init.body);
-  assert.equal(body.name, "NMPZ Misses");
-  assert.deepEqual(body.customCoordinates, locs);
-  assert.equal(body.coordinates, undefined);
+  assert.deepEqual(JSON.parse(init.body), {
+    name: "NMPZ Misses", description: "", avatar: { background: "sunrise" }, regions: [],
+    customCoordinates: [
+      { lat: 1, lng: 2, heading: 3, pitch: 0, zoom: 0, panoId: "P" },
+      { lat: 5, lng: 6, heading: 7, pitch: 0, zoom: 0, panoId: null, extra: { tags: ["A", "100"] } },
+    ],
+    tags: [], maxErrorDistance: 17499125, hasCustomErrorDistance: false, version: 12,
+  });
 });
 
 test("publishDraft PUTs publish endpoint", async () => {
   const f = fake([{}]);
   await publishDraft(f, "m");
-  assert.equal(f.calls[0].url, "https://www.geoguessr.com/api/v4/user-maps/drafts/m/publish");
+  assert.equal(f.calls[0].url, "https://www.geoguessr.com/api/v4/user-maps/drafts/m/publish/");
   assert.equal(f.calls[0].init.method, "PUT");
 });
 
 test("makeFetchJson throws ApiError on non-2xx", async () => {
-  const fj = makeFetchJson(async () => ({ ok: false, status: 401, text: async () => "" }));
-  await assert.rejects(fj("https://www.geoguessr.com/api/v3/likes"), (e) => e instanceof ApiError && e.status === 401);
+  const fj = makeFetchJson(async () => ({ ok: false, status: 400, text: async () => '{"message":"bad coords"}' }));
+  await assert.rejects(fj("https://www.geoguessr.com/api/v3/likes"), (e) => e instanceof ApiError && e.status === 400 && /bad coords/.test(e.message));
 });
 
 test("makeFetchJson parses json and tolerates empty body", async () => {

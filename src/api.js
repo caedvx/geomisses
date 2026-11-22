@@ -3,8 +3,8 @@ const PAGE = 100;
 const MAX_PAGES = 20;
 
 export class ApiError extends Error {
-  constructor(status, url) {
-    super(`GeoGuessr API ${status} for ${url}`);
+  constructor(status, url, detail = "") {
+    super(`GeoGuessr API ${status} for ${url}${detail ? `: ${detail.slice(0, 300)}` : ""}`);
     this.status = status;
   }
 }
@@ -16,8 +16,8 @@ export function makeFetchJson(fetchImpl) {
       ...init,
       headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
     });
-    if (!res.ok) throw new ApiError(res.status, url);
     const text = await res.text();
+    if (!res.ok) throw new ApiError(res.status, url, text);
     return text ? JSON.parse(text) : null;
   };
 }
@@ -34,21 +34,33 @@ export async function getLikedMapIds(fetchJson) {
 }
 
 export async function getDraft(fetchJson, mapId) {
-  const draft = await fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}`);
+  const draft = await fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}`, { cache: "no-store" });
   const a = draft.coordinates ?? [];
   const b = draft.customCoordinates ?? [];
   return { draft, locations: a.length >= b.length ? a : b };
 }
 
+const toCoordinate = ({ lat, lng, heading, pitch, zoom, panoId, extra }) =>
+  extra ? { lat, lng, heading, pitch, zoom, panoId, extra } : { lat, lng, heading, pitch, zoom, panoId };
+
 export async function saveDraft(fetchJson, mapId, draft, locations, previousCount = 0) {
   if (locations.length < previousCount) throw new Error("Refusing to shrink the misses map");
-  const { coordinates, ...rest } = draft;
   return fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}`, {
     method: "PUT",
-    body: JSON.stringify({ ...rest, customCoordinates: locations }),
+    body: JSON.stringify({
+      name: draft.name,
+      description: draft.description ?? "",
+      avatar: draft.avatar,
+      regions: draft.regions ?? [],
+      customCoordinates: locations.map(toCoordinate),
+      tags: draft.tags ?? [],
+      maxErrorDistance: draft.maxErrorDistance,
+      hasCustomErrorDistance: draft.hasCustomErrorDistance ?? false,
+      version: (draft.version ?? 0) + 1,
+    }),
   });
 }
 
 export function publishDraft(fetchJson, mapId) {
-  return fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}/publish`, { method: "PUT", body: "{}" });
+  return fetchJson(`${BASE}/v4/user-maps/drafts/${mapId}/publish/`, { method: "PUT", body: "{}" });
 }

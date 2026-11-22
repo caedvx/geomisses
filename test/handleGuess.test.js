@@ -68,7 +68,7 @@ test("miss on liked NMPZ map is saved and published", async () => {
   const put = srv.calls.find((c) => c.method === "PUT" && c.url === DRAFT_URL);
   assert.equal(put.body.customCoordinates.length, 5);
   assert.equal(put.body.customCoordinates[4].panoId, "AB");
-  assert.ok(srv.calls.some((c) => c.method === "PUT" && c.url === `${DRAFT_URL}/publish`));
+  assert.ok(srv.calls.some((c) => c.method === "PUT" && c.url === `${DRAFT_URL}/publish/`));
 });
 
 test("expired session reports login", async () => {
@@ -108,12 +108,12 @@ test("under 5 locations skips publish", async () => {
   const s = await run(srv);
   assert.equal(s.state, "saved-unpublished");
   assert.match(s.message, /5 locations/);
-  assert.ok(!srv.calls.some((c) => c.url.endsWith("/publish")));
+  assert.ok(!srv.calls.some((c) => c.url.endsWith("/publish/")));
 });
 
 test("publish failure on a full map is an error with its status", async () => {
   const five = Array.from({ length: 5 }, (_, i) => ({ lat: 10 + i, lng: 0, panoId: `P${i}` }));
-  const srv = server({ draftLocations: five, fail: { [`PUT ${DRAFT_URL}/publish`]: 500 } });
+  const srv = server({ draftLocations: five, fail: { [`PUT ${DRAFT_URL}/publish/`]: 500 } });
   const s = await run(srv);
   assert.equal(s.state, "error");
   assert.match(s.message, /500/);

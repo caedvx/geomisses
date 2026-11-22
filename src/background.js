@@ -49,16 +49,41 @@ function readResponse(requestId, onJson) {
     filter.close();
     try {
       onJson(JSON.parse(text + decoder.decode()));
-    } catch {}
+    } catch (e) {
+      log("response not JSON", e.message, text.slice(0, 200));
+    }
   };
   filter.onerror = () => filter.disconnect();
 }
 
+const log = (...a) => console.log("GeoMisses", ...a);
+
+browser.webRequest.onBeforeRequest.addListener(
+  (details) => {
+    if (details.method === "GET") return;
+    log("request", details.method, details.url, "tab", details.tabId);
+    const raw = details.requestBody?.raw?.[0]?.bytes;
+    if (raw && details.url.includes("user-maps")) log("body", new TextDecoder().decode(raw).slice(0, 3000));
+  },
+  { urls: ["https://*.geoguessr.com/*"] },
+  ["requestBody"],
+);
+
+browser.webRequest.onBeforeRequest.addListener(
+  (details) => {
+    if (details.method === "GET" && details.tabId >= 0) readResponse(details.requestId, (d) => log("draft GET", JSON.stringify(d).slice(0, 3000)));
+  },
+  { urls: ["https://www.geoguessr.com/api/v4/user-maps/drafts/*"] },
+  ["blocking"],
+);
+
 browser.webRequest.onBeforeRequest.addListener(
   (details) => {
     if (details.method !== "POST" || details.tabId < 0 || !GUESS_URL.test(details.url)) return;
+    log("guess matched", details.url);
     readResponse(details.requestId, (game) => {
-      if (game?.player?.guesses) run(game, details.tabId).catch((e) => console.error("GeoMisses", e));
+      log("guess response", { rounds: game?.rounds?.length, guesses: game?.player?.guesses?.length, map: game?.map });
+      if (game?.player?.guesses) run(game, details.tabId).then(() => browser.storage.local.get("status")).then((s) => log("status", s.status), (e) => console.error("GeoMisses", e));
     });
   },
   { urls: ["https://www.geoguessr.com/api/v3/games/*"] },
