@@ -1,0 +1,10 @@
+{
+  "name": "geomisses",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "web-ext lint -s . --ignore-files 'test/**' 'docs/**' 'package*.json'",
+    "start": "web-ext run -s . --start-url https://www.geoguessr.com"
+  }
+}
