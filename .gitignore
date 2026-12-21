@@ -2,3 +2,4 @@ node_modules/
 web-ext-artifacts/
 .amo-keys
 .superpowers/
+.amo-upload-uuid

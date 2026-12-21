@@ -65,6 +65,12 @@ test("mergeLocations dedupes by panoId then lat/lng", () => {
   assert.deepEqual(r.merged.map((l) => l.panoId), ["X", "Y"]);
 });
 
+test("mergeLocations skips locations within a few metres of one already on the map", () => {
+  const onMap = { lat: 59.3293, lng: 18.0686, panoId: null };
+  assert.equal(mergeLocations([onMap], [{ lat: 59.32932, lng: 18.06863, panoId: "Z" }]).addedCount, 0);
+  assert.equal(mergeLocations([onMap], [{ lat: 59.3303, lng: 18.0686, panoId: "Z" }]).addedCount, 1);
+});
+
 test("parseMapId accepts ids and urls", () => {
   assert.equal(parseMapId("62d9a75649099e0585b39096"), "62d9a75649099e0585b39096");
   assert.equal(parseMapId("https://www.geoguessr.com/map-maker/62d9a756"), "62d9a756");

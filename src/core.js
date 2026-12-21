@@ -29,16 +29,22 @@ export function missesFromGame(game, threshold) {
   return misses;
 }
 
-const latLngKey = (l) => `${l.lat},${l.lng}`;
+const SAME_SPOT_METRES = 15;
+
+function metresApart(a, b) {
+  const rad = Math.PI / 180;
+  const x = (b.lng - a.lng) * rad * Math.cos(((a.lat + b.lat) / 2) * rad);
+  const y = (b.lat - a.lat) * rad;
+  return Math.hypot(x, y) * 6371000;
+}
 
 export function mergeLocations(existing, added) {
   const panos = new Set(existing.map((l) => l.panoId).filter(Boolean));
-  const coords = new Set(existing.map(latLngKey));
   const merged = [...existing];
   for (const l of added) {
-    if ((l.panoId && panos.has(l.panoId)) || coords.has(latLngKey(l))) continue;
+    if (l.panoId && panos.has(l.panoId)) continue;
+    if (merged.some((m) => metresApart(m, l) <= SAME_SPOT_METRES)) continue;
     if (l.panoId) panos.add(l.panoId);
-    coords.add(latLngKey(l));
     merged.push(l);
   }
   return { merged, addedCount: merged.length - existing.length };

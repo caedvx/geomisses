@@ -1,5 +1,6 @@
 import { parseMapId } from "../src/core.js";
 
+const HOST = { origins: ["https://www.geoguessr.com/*"] };
 const DEFAULTS = { enabled: true, threshold: 3500, mapId: null };
 const $ = (id) => document.getElementById(id);
 
@@ -26,6 +27,7 @@ async function load() {
 }
 
 let settings = await load();
+$("access").hidden = await browser.permissions.contains(HOST);
 
 async function update(patch) {
   settings = { ...settings, ...patch };
@@ -42,4 +44,7 @@ $("enabled").addEventListener("change", (e) => update({ enabled: e.target.checke
 $("threshold").addEventListener("change", (e) => {
   const n = Math.round(Number(e.target.value) / 100) * 100;
   update({ threshold: Math.min(5000, Math.max(100, n || DEFAULTS.threshold)) });
+});
+$("grant").addEventListener("click", async () => {
+  $("access").hidden = await browser.permissions.request(HOST);
 });
