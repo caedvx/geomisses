@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GeoMisses</title>
+<meta name="description" content="Firefox extension that saves every NMPZ round you miss on GeoGuessr into your own map, so you can drill your weak spots.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --l0:#0a0a0a;--l1:#101010;--l2:#171717;--l3:#1f1f1f;
+  --ink:#ededed;--ink2:#a3a3a3;--ink3:#868686;--ink4:#4d4d4d;
+  --line:rgb(255 255 255/.08);
+  --miss:#e3a446;--miss-soft:rgb(227 164 70/.12);
+  --r1:8px;--r2:12px;--r3:18px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--l0);overflow-x:clip;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;background:var(--l0);color:var(--ink);font:15px/1.55 "Mona Sans",system-ui,sans-serif;position:relative;overflow-x:clip}
+::selection{background:rgb(227 164 70/.3);color:#fff}
+:focus-visible{outline:2px solid var(--miss);outline-offset:3px;border-radius:4px}
+a{color:inherit}
+.ambient{position:absolute;inset:0;z-index:-1;pointer-events:none;background:
+  radial-gradient(90vw 900px at 76% 4%,rgb(255 255 255/.06),transparent 70%),
+  radial-gradient(80vw 800px at 8% 34%,rgb(255 255 255/.055),transparent 70%),
+  radial-gradient(90vw 800px at 88% 58%,rgb(255 255 255/.06),transparent 70%),
+  radial-gradient(100vw 900px at 30% 90%,rgb(255 255 255/.055),transparent 70%),
+  linear-gradient(#0e0e0e,#0a0a0a 30%,#0c0c0c 60%,#0a0a0a 80%,#0d0d0d)}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:max(20px,env(safe-area-inset-left,0px))}
+
+nav{display:flex;align-items:center;justify-content:space-between;height:72px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-stretch:112%;letter-spacing:-.01em;text-decoration:none}
+.brand img{width:24px;height:24px}
+nav .small{color:var(--ink3);font-size:13px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:56px;align-items:center;padding-block:56px 112px}
+h1{font-size:clamp(40px,5.4vw,68px);line-height:1.04;font-weight:820;font-stretch:118%;letter-spacing:-.035em;margin:0 0 24px;text-wrap:balance}
+h1 span{color:var(--ink3)}
+.lede{font-size:17px;color:var(--ink2);max-width:48ch;margin:0 0 36px;text-wrap:pretty}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:48px;padding:0 22px;border-radius:var(--r2);background:var(--ink);color:#0a0a0a;font-weight:650;text-decoration:none;
+  box-shadow:inset 0 1px .4px rgb(255 255 255/.6),0 0 0 1px rgb(0 0 0/.5),0 8px 24px -10px rgb(255 255 255/.18);transition:transform .2s var(--ease),background .2s var(--ease)}
+.btn svg{width:18px;height:18px}
+@media (hover:hover){.btn:hover{background:#fff;transform:translateY(-1px)}}
+.btn:active{transform:translateY(0)}
+.btn[aria-disabled="true"]{background:var(--l3);color:var(--ink3);pointer-events:none;box-shadow:0 0 0 1px var(--line)}
+.cta-note{color:var(--ink3);font-size:13px;line-height:1.45}
+
+/* scene */
+.scene{position:relative;perspective:1400px;min-height:500px}
+.scene::before{content:"";position:absolute;inset:-18% -14% -10%;pointer-events:none;background:
+  radial-gradient(55% 45% at 48% 36%,rgb(255 255 255/.075),rgb(255 255 255/.035) 35%,rgb(255 255 255/.012) 60%,transparent 80%)}
+.stack{position:relative;transform-style:preserve-3d;transform:rotateX(9deg) rotateY(-14deg) rotateZ(1deg);transition:transform .9s var(--ease)}
+@media (hover:hover) and (pointer:fine){.scene:hover .stack{transform:rotateX(5deg) rotateY(-8deg) rotateZ(.5deg)}}
+.pair{position:relative;transform-style:preserve-3d}
+.plane{position:relative;border-radius:var(--r3);background:linear-gradient(160deg,var(--l2),var(--l1) 70%);
+  box-shadow:0 0 0 1px rgb(0 0 0/.6),inset 0 1px 0 rgb(255 255 255/.06),inset 0 -1px 0 rgb(0 0 0/.25),0 2px 2px rgb(0 0 0/.25),0 30px 60px -24px rgb(0 0 0/.7)}
+.plane::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:radial-gradient(260px 180px at var(--lx,18%) 0%,rgb(255 255 255/.17),rgb(255 255 255/.05) 45%,transparent 75%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.results{width:min(100%,520px);padding:22px 22px 18px;
+  -webkit-mask:linear-gradient(#000 72%,rgb(0 0 0/.55) 88%,rgb(0 0 0/.15));mask:linear-gradient(#000 72%,rgb(0 0 0/.55) 88%,rgb(0 0 0/.15))}
+.rh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+.rh b{font-weight:700;font-stretch:108%;font-size:16px;letter-spacing:-.01em}
+.rh small{color:var(--ink3);font-size:12.5px;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--ink2);font-size:12px;margin-left:8px;font-weight:500}
+.rounds{list-style:none;margin:0;padding:0}
+.round{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:11px 12px;margin:0 -12px;border-radius:var(--r1);transition:background .25s var(--ease)}
+.round .n{color:var(--ink3);font-size:13px;font-variant-numeric:tabular-nums}
+.round .where{font-weight:560}
+.round .where small{color:var(--ink3);font-weight:400;margin-left:6px;font-variant-numeric:tabular-nums}
+.round .pts{font-variant-numeric:tabular-nums;font-weight:650;text-align:right;transition:color .25s var(--ease)}
+.bar{grid-column:2/4;height:3px;border-radius:2px;background:rgb(255 255 255/.06);overflow:hidden}
+.bar i{display:block;height:100%;width:var(--w);background:var(--ink2);border-radius:inherit;transform-origin:left;animation:fill .9s var(--ease) both;transition:background .25s var(--ease)}
+@keyframes fill{from{transform:scaleX(0)}}
+.round.miss{background:var(--miss-soft)}
+.round.miss .pts{color:var(--miss)}
+.round.miss .bar i{background:var(--miss)}
+
+.popup{position:absolute;right:-8px;bottom:-34px;width:272px;padding:14px 16px;--lx:30%;
+  background:linear-gradient(160deg,var(--l3),var(--l2) 75%);transform:translateZ(90px);
+  box-shadow:0 0 0 1px rgb(0 0 0/.6),inset 0 1px 0 rgb(255 255 255/.08),0 2px 2px rgb(0 0 0/.3),0 40px 70px -20px rgb(0 0 0/.85),0 16px 30px -18px rgb(0 0 0/.6)}
+.p-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.p-head b{font-size:14px;font-weight:700;font-stretch:108%}
+.switch{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:12px}
+.switch i{width:26px;height:15px;border-radius:999px;background:var(--miss);position:relative}
+.switch i::after{content:"";position:absolute;top:2px;right:2px;width:11px;height:11px;border-radius:50%;background:#0a0a0a}
+.p-label{color:var(--ink3);font-size:12px;margin:0 0 4px}
+.p-field{border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12.5px;color:var(--ink2);margin-bottom:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--ink3);margin-bottom:10px}
+.p-row output{border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--ink);font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
+.p-stats{border-top:1px solid var(--line);padding-top:9px}
+.p-stats strong{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.p-stats span{color:var(--ink2);font-size:12.5px;margin-left:4px}
+.p-stats p{margin:3px 0 0;color:var(--ink3);font-size:12px;line-height:1.4}
+
+.dial{margin-top:64px;width:min(100%,520px);display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;color:var(--ink3);font-size:13px}
+.dial output{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650;min-width:4ch;text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--miss) var(--p),rgb(255 255 255/.12) var(--p))}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:rgb(255 255 255/.12)}
+input[type=range]::-moz-range-progress{height:3px;border-radius:2px;background:var(--miss)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7.5px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1px rgb(0 0 0/.6),0 2px 6px rgb(0 0 0/.5)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1px rgb(0 0 0/.6),0 2px 6px rgb(0 0 0/.5)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--miss)}
+input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--miss)}
+
+/* flat bands */
+section.band{padding-block:64px 72px;border-top:1px solid var(--line)}
+.band-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;margin-bottom:40px}
+.band-head .btn{margin-top:20px}
+h2{font-size:clamp(28px,3.2vw,40px);line-height:1.1;font-weight:780;font-stretch:112%;letter-spacing:-.03em;margin:0;text-wrap:balance}
+.band-head p{color:var(--ink2);margin:6px 0 0;max-width:56ch;text-wrap:pretty}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.col{padding:4px 28px 4px 0;margin-right:28px;border-right:1px solid var(--line)}
+.col:last-child{border-right:0;margin-right:0}
+.col .k{color:var(--ink3);font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;margin-bottom:12px}
+.col h3{font-size:17px;font-weight:650;letter-spacing:-.01em;margin:0 0 8px}
+.col p{color:var(--ink2);margin:0}
+.col code{font:12.5px/1.4 ui-monospace,"JetBrains Mono",monospace;color:var(--ink);background:var(--l2);border:1px solid var(--line);padding:1px 6px;border-radius:5px;white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
+.fact{display:grid;grid-template-columns:150px 1fr;gap:16px;padding-block:20px;border-top:1px solid var(--line)}
+.fact dt{color:var(--ink3);font-size:14px}
+.fact dd{margin:0;color:var(--ink2)}
+.fact dd b{color:var(--ink);font-weight:600}
+footer{border-top:1px solid var(--line);padding-block:32px calc(32px + env(safe-area-inset-bottom,0px));color:var(--ink3);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:var(--ink2);text-decoration:none}
+@media (hover:hover){footer a:hover{color:var(--ink)}}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:48px;padding-block:24px 96px}
+  .stack{transform:rotateX(4deg) rotateY(-4deg)}
+  .scene{min-height:0}
+  .results{width:100%}
+  .popup{position:relative;right:auto;bottom:auto;margin:-36px 0 0 auto;transform:translateZ(40px)}
+  .dial{margin-top:28px;width:100%}
+  .band-head,.facts{grid-template-columns:1fr}
+  .cols{grid-template-columns:1fr}
+  .col{border-right:0;margin:0;padding:24px 0;border-top:1px solid var(--line)}
+  .col:first-child{border-top:0;padding-top:0}
+}
+@media (max-width:600px){section.band{padding-block:40px 44px}.band-head{margin-bottom:28px}.hero{padding-bottom:64px}}
+@media (max-width:480px){
+  .fact{grid-template-columns:1fr;gap:4px}
+  .popup{width:calc(100% - 40px)}
+  .rh small{display:none}
+  .dial{width:calc(100% - 12px)}
+  .round .where small{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"></div>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="/"><img src="icon.svg" alt="">GeoMisses</a>
+    <span class="small">Firefox extension for GeoGuessr</span>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <h1>Every NMPZ round you miss, saved. <span>Drill them later.</span></h1>
+      <p class="lede">Play no-move, no-pan, no-zoom on a map you've liked. Each round under your threshold goes straight into your own GeoGuessr map, tagged with where it came from and what you scored.</p>
+      <div class="cta">
+        <a class="btn" id="install" href="geomisses-0.1.1.xpi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+          Add to Firefox
+        </a>
+        <span class="cta-note">Version 0.1.1, signed by Mozilla.<br>Firefox 142 or newer.</span>
+      </div>
+    </div>
+
+    <div class="scene" aria-label="Example game: two of five rounds fall under 3,500 and get saved">
+      <div class="stack">
+        <div class="pair">
+        <div class="plane results">
+          <div class="rh">
+            <b>A Community World<span class="tag">NMPZ</span></b>
+            <small>Game finished</small>
+          </div>
+          <ol class="rounds" id="rounds"></ol>
+        </div>
+        <div class="plane popup" aria-hidden="true">
+          <div class="p-head"><b>GeoMisses</b><span class="switch"><i></i>On</span></div>
+          <p class="p-label">Misses map</p>
+          <div class="p-field">geoguessr.com/map-maker/6b02e1d86c4d…</div>
+          <div class="p-row">Save rounds under <output id="p-threshold">3,500</output></div>
+          <div class="p-stats">
+            <strong id="p-count">2</strong><span>saved</span>
+            <p id="p-last">Saved 2 from A Community World, just now</p>
+          </div>
+        </div>
+        </div>
+        <label class="dial">
+          <span>Threshold</span>
+          <input type="range" id="dial" min="1000" max="5000" step="100" value="3500" aria-label="Save rounds under">
+          <output id="dial-out">3,500</output>
+        </label>
+      </div>
+    </div>
+  </header>
+</div>
+
+<section class="band">
+  <div class="wrap">
+    <div class="band-head">
+      <h2>Set it once, then just play.</h2>
+      <p>No extra clicks after a round. The map fills itself while you play and publishes once it has five locations, so you can open it as a regular game.</p>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <div class="k">1</div>
+        <h3>Make a map</h3>
+        <p>In GeoGuessr's map maker, create an empty map. Call it whatever you like, for example <code>NMPZ Misses</code>.</p>
+      </div>
+      <div class="col">
+        <div class="k">2</div>
+        <h3>Paste its link</h3>
+        <p>Open the GeoMisses popup, paste the map-maker link and press Save. Pick your threshold; 3,500 is the default.</p>
+      </div>
+      <div class="col">
+        <div class="k">3</div>
+        <h3>Play NMPZ on a liked map</h3>
+        <p>Like the maps you train on. Only NMPZ games on those maps count, so casual games stay out of your drill set.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="band-head">
+      <h2>It reads your result, never the round.</h2>
+      <p>GeoMisses only looks at what GeoGuessr sends back after you guess, so it can't show you anything about a location before you've played it.</p>
+    </div>
+    <dl class="facts">
+      <div class="fact"><dt>What it reads</dt><dd>The game response GeoGuessr returns <b>after each guess</b>: the rounds you've already played and their scores.</dd></div>
+      <div class="fact"><dt>Where it writes</dt><dd>Only the map you pasted, through your own logged-in GeoGuessr session. <b>No other server.</b></dd></div>
+      <div class="fact"><dt>Duplicates</dt><dd>Skips a miss with the same panorama or within <b>15&nbsp;m</b> of a spot already on the map.</dd></div>
+      <div class="fact"><dt>Data collected</dt><dd><b>None.</b> Settings stay in Firefox's local storage.</dd></div>
+      <div class="fact"><dt>Shrink guard</dt><dd>Refuses any save that would leave the map with fewer locations than before.</dd></div>
+      <div class="fact"><dt>Tags</dt><dd>Each saved spot is tagged with the source map's name and your score, e.g. <b>A Community World, 1941</b>.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="band-head">
+      <div>
+        <h2>Install</h2>
+        <p class="cta-note">Version 0.1.1, signed by Mozilla.<br>Firefox 142 or newer.</p>
+      </div>
+      <div>
+        <p>GeoMisses is signed by Mozilla but not listed on the add-ons store, so Firefox asks once before installing it.</p>
+        <a class="btn" href="geomisses-0.1.1.xpi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+          Add to Firefox
+        </a>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="col">
+        <div class="k">1</div>
+        <h3>Add to Firefox</h3>
+        <p>Press <b>Add to Firefox</b>. When Firefox says it blocked the install, choose <b>Continue to installation</b>, then <b>Add</b>.</p>
+      </div>
+      <div class="col">
+        <div class="k">2</div>
+        <h3>Allow GeoGuessr access</h3>
+        <p>Firefox keeps site access off for new extensions. Open the GeoMisses popup and press <b>Allow GeoGuessr access</b>. Without it, nothing gets saved.</p>
+      </div>
+      <div class="col">
+        <div class="k">3</div>
+        <h3>Reload GeoGuessr</h3>
+        <p>Refresh any open GeoGuessr tabs so the extension can see your next guess.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>GeoMisses is not affiliated with GeoGuessr.</span>
+    <a href="https://caedvx.com">by CAEDVX</a>
+  </div>
+</footer>
+
+<script>
+const ROUNDS = [
+  ["Kenya", "38 km", 4876],
+  ["Bhutan", "1,412 km", 1941],
+  ["Chile", "214 km", 4333],
+  ["Lesotho", "655 km", 3224],
+  ["Estonia", "492 km", 3596],
+];
+const fmt = (n) => n.toLocaleString("en-US");
+const list = document.getElementById("rounds");
+list.innerHTML = ROUNDS.map(([where, km, pts], i) =>
+  `<li class="round"><span class="n">${i + 1}</span><span class="where">${where}<small>${km}</small></span><span class="pts">${fmt(pts)}</span><span class="bar"><i style="--w:${pts / 50}%;animation-delay:${i * 70}ms"></i></span></li>`
+).join("");
+
+const dial = document.getElementById("dial");
+function apply() {
+  const t = Number(dial.value);
+  const rows = list.children;
+  let n = 0;
+  ROUNDS.forEach(([, , pts], i) => {
+    const miss = pts < t;
+    rows[i].classList.toggle("miss", miss);
+    n += miss;
+  });
+  dial.style.setProperty("--p", `${((t - 1000) / 4000) * 100}%`);
+  document.getElementById("dial-out").textContent = fmt(t);
+  document.getElementById("p-threshold").textContent = fmt(t);
+  document.getElementById("p-count").textContent = n;
+  document.getElementById("p-last").textContent = n
+    ? `Saved ${n} from A Community World, just now`
+    : "No misses this game";
+}
+dial.addEventListener("input", apply);
+apply();
+</script>
+</body>
+</html>
