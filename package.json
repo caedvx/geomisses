@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "lint": "web-ext lint -s . --ignore-files 'test/**' 'docs/**' 'package*.json'",
+    "lint": "web-ext lint -s . --ignore-files 'test/**' 'docs/**' 'site/**' 'package*.json'",
     "start": "web-ext run -s . --start-url https://www.geoguessr.com"
   },
   "devDependencies": {

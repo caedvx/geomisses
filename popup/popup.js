@@ -17,17 +17,21 @@ async function load() {
   const settings = { ...DEFAULTS, ...stored };
   $("enabled").checked = settings.enabled;
   $("threshold").value = settings.threshold;
-  $("map").value = settings.mapId ?? "";
+  $("map").value = settings.mapId ? `https://www.geoguessr.com/map-maker/${settings.mapId}` : "";
   $("mapLink").hidden = !settings.mapId;
   if (settings.mapId) $("mapLink").href = `https://www.geoguessr.com/maps/${settings.mapId}`;
   $("total").textContent = totalAdded;
-  if (lastSave) $("lastSave").textContent = `Last save: ${lastSave.message} · ${ago(lastSave.at)}`;
-  if (status) $("status").textContent = `${status.message} · ${ago(status.at)}`;
+  if (lastSave && lastSave.at !== status?.at) $("lastSave").textContent = `Last save: ${lastSave.message}, ${ago(lastSave.at)}`;
+  if (status) $("status").textContent = `${status.message}, ${ago(status.at)}`;
   return settings;
 }
 
 let settings = await load();
-$("access").hidden = await browser.permissions.contains(HOST);
+function showAccess(granted) {
+  $("access").hidden = granted;
+  document.body.classList.toggle("no-access", !granted);
+}
+showAccess(await browser.permissions.contains(HOST));
 
 async function update(patch) {
   settings = { ...settings, ...patch };
@@ -38,6 +42,7 @@ async function update(patch) {
 $("save").addEventListener("click", () => {
   const mapId = parseMapId($("map").value);
   $("mapError").hidden = !!mapId;
+  $("map").classList.toggle("invalid", !mapId);
   if (mapId) update({ mapId });
 });
 $("enabled").addEventListener("change", (e) => update({ enabled: e.target.checked }));
@@ -46,5 +51,5 @@ $("threshold").addEventListener("change", (e) => {
   update({ threshold: Math.min(5000, Math.max(100, n || DEFAULTS.threshold)) });
 });
 $("grant").addEventListener("click", async () => {
-  $("access").hidden = await browser.permissions.request(HOST);
+  showAccess(await browser.permissions.request(HOST));
 });
