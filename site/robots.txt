@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://geomisses.caedvx.com/sitemap.xml
