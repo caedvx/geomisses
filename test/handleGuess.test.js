@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleGuess } from "../src/handleGuess.js";
+import { DEFAULTS } from "../src/core.js";
 import { ApiError } from "../src/api.js";
 
 const DRAFT_URL = "https://www.geoguessr.com/api/v4/user-maps/drafts/misses";
@@ -32,16 +33,33 @@ function server({ game = nmpzGame(), draftLocations = [], fail = {} } = {}) {
   return { fetchJson, calls, game };
 }
 
-const settings = { enabled: true, threshold: 3500, mapId: "misses" };
+const settings = { ...DEFAULTS, mapId: "misses" };
 const likedIds = async () => ["liked1"];
 const run = (srv, extra = {}) =>
   handleGuess({ game: srv.game, fetchJson: srv.fetchJson, settings, likedIds, now: 1000, ...extra });
 
-test("non-NMPZ game is skipped before touching the draft", async () => {
-  const srv = server({ game: nmpzGame({ forbidMoving: false }) });
-  const s = await run(srv);
-  assert.equal(s.state, "skipped");
-  assert.ok(!srv.calls.some((c) => c.url.includes("user-maps")));
+const GAMES = {
+  moving: { forbidMoving: false, forbidZooming: false, forbidRotating: false },
+  nm: { forbidZooming: false, forbidRotating: false },
+  nmpz: {},
+};
+
+for (const mode of Object.keys(GAMES)) {
+  test(`${mode} game follows its own switch`, async () => {
+    const off = { moving: false, nm: false, nmpz: false };
+    const on = { moving: true, nm: true, nmpz: true };
+    const skipped = server({ game: nmpzGame(GAMES[mode]) });
+    assert.equal((await run(skipped, { settings: { ...settings, modes: { ...on, [mode]: false } } })).state, "skipped");
+    assert.equal(skipped.calls.length, 0);
+    const saved = server({ game: nmpzGame(GAMES[mode]) });
+    assert.equal((await run(saved, { settings: { ...settings, modes: { ...off, [mode]: true } } })).added, 1);
+  });
+}
+
+test("only NMPZ is on by default", async () => {
+  for (const [mode, added] of [["moving", 0], ["nm", 0], ["nmpz", 1]]) {
+    assert.equal((await run(server({ game: nmpzGame(GAMES[mode]) }))).added, added);
+  }
 });
 
 test("map not liked is skipped", async () => {

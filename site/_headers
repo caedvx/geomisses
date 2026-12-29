@@ -1,2 +1,4 @@
 /*.xpi
   Content-Type: application/x-xpinstall
+/updates.json
+  Cache-Control: no-cache

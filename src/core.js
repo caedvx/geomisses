@@ -1,5 +1,10 @@
-export function isNmpz(game) {
-  return game.forbidMoving === true && game.forbidZooming === true && game.forbidRotating === true;
+export const MODES = { moving: "Moving", nm: "NM", nmpz: "NMPZ" };
+export const DEFAULTS = { enabled: true, threshold: 3500, mapId: null, modes: { moving: false, nm: false, nmpz: true } };
+
+// No moving with only one of panning or zooming blocked counts as NM.
+export function gameMode(game) {
+  if (game.forbidMoving !== true) return "moving";
+  return game.forbidZooming === true && game.forbidRotating === true ? "nmpz" : "nm";
 }
 
 export function decodePanoId(hex) {
@@ -23,7 +28,7 @@ export function missesFromGame(game, threshold) {
       pitch: round.pitch,
       zoom: round.zoom,
       panoId: decodePanoId(round.panoId),
-      extra: { tags: [game.mapName, String(score)] },
+      extra: { tags: [game.mapName, String(score), MODES[gameMode(game)]] },
     });
   });
   return misses;

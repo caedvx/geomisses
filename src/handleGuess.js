@@ -1,4 +1,4 @@
-import { isNmpz, missesFromGame, mergeLocations } from "./core.js";
+import { MODES, gameMode, missesFromGame, mergeLocations } from "./core.js";
 import { ApiError, getDraft, saveDraft, publishDraft } from "./api.js";
 
 const MIN_PUBLISH = 5;
@@ -7,7 +7,8 @@ export async function handleGuess({ game, fetchJson, settings, likedIds, now }) 
   const status = (state, added, message) => ({ state, added, message, at: now });
   if (!settings.enabled) return status("skipped", 0, "Paused");
   if (!settings.mapId) return status("skipped", 0, "No misses map set");
-  if (!isNmpz(game)) return status("skipped", 0, "Not NMPZ");
+  const mode = gameMode(game);
+  if (!settings.modes[mode]) return status("skipped", 0, `${MODES[mode]} games are off`);
 
   try {
     const liked = (await likedIds()).includes(game.map) || (await likedIds({ refresh: true })).includes(game.map);

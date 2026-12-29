@@ -1,9 +1,9 @@
 import { makeFetchJson, getLikedMapIds } from "./api.js";
+import { DEFAULTS } from "./core.js";
 import { handleGuess } from "./handleGuess.js";
 
 const LIKED_TTL = 3600000;
 const LIKED_MIN_AGE = 60000;
-const DEFAULTS = { enabled: true, threshold: 3500, mapId: null };
 const GUESS_URL = /^https:\/\/www\.geoguessr\.com\/api\/v3\/games\/[A-Za-z0-9]+(?:\?.*)?$/;
 
 function tabFetchJson(tabId) {

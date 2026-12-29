@@ -1,0 +1,13 @@
+{
+  "addons": {
+    "geomisses@caedvx.com": {
+      "updates": [
+        {
+          "version": "0.2.0",
+          "update_link": "https://geomisses.caedvx.com/geomisses-0.2.0.xpi",
+          "update_hash": "sha256:57a24ee467784484cf0105ef7e2b70583debd0f6cbc534e5c0c06164b2fba3e4"
+        }
+      ]
+    }
+  }
+}

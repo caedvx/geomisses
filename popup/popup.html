@@ -7,8 +7,8 @@
 </head>
 <body>
   <header>
-    <h1>GeoMisses</h1>
-    <label class="switch"><input type="checkbox" id="enabled">On</label>
+    <h1><img src="../icons/icon.svg" alt="">GeoMisses</h1>
+    <label class="switch"><input type="checkbox" id="enabled" aria-label="Save misses"><span id="state">On</span></label>
   </header>
 
   <section id="access" class="warn" hidden>
@@ -17,24 +17,39 @@
   </section>
 
   <section>
-    <label for="map">Misses map</label>
+    <div class="row head">
+      <label for="map">Misses map</label>
+      <a id="mapLink" target="_blank" hidden>Open map</a>
+    </div>
     <div class="row">
       <input id="map" placeholder="Paste map-maker link">
-      <button id="save">Save</button>
+      <button id="save" disabled>Save</button>
     </div>
     <p id="mapError" class="error" hidden>That doesn't look like a GeoGuessr map link.</p>
-    <a id="mapLink" target="_blank" hidden>Open misses map</a>
   </section>
 
-  <section class="row">
-    <label for="threshold">Save rounds under</label>
-    <input id="threshold" type="number" min="100" max="5000" step="100">
+  <section role="group" aria-labelledby="modesLabel">
+    <span id="modesLabel" class="label">Save misses from</span>
+    <div class="modes">
+      <label title="Moving allowed"><input type="checkbox" id="moving">Moving</label>
+      <label title="No moving"><input type="checkbox" id="nm">NM</label>
+      <label title="No moving, panning or zooming"><input type="checkbox" id="nmpz">NMPZ</label>
+    </div>
+    <p id="modeHint" class="hint" hidden>Pick at least one, or nothing gets saved.</p>
+  </section>
+
+  <section>
+    <div class="row">
+      <label for="threshold">Save rounds under</label>
+      <input id="threshold" type="number" min="100" max="5000" step="100">
+    </div>
+    <input id="slider" type="range" min="100" max="5000" step="100" aria-label="Save rounds under">
   </section>
 
   <section class="stats">
     <div><strong id="total">0</strong> saved</div>
     <p id="lastSave"></p>
-    <p id="status">Nothing yet. Play NMPZ on a liked map.</p>
+    <p id="status">Nothing yet. Play a liked map.</p>
   </section>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isNmpz, decodePanoId, missesFromGame, mergeLocations, parseMapId } from "../src/core.js";
+import { gameMode, decodePanoId, missesFromGame, mergeLocations, parseMapId } from "../src/core.js";
 
 const round = (lat, lng, panoId = "4142") => ({ lat, lng, panoId, heading: 90, pitch: -2, zoom: 0 });
 const guess = (score) => ({ roundScoreInPoints: score });
@@ -18,11 +18,13 @@ function game(overrides = {}) {
   };
 }
 
-test("isNmpz needs all three flags", () => {
-  assert.equal(isNmpz(game()), true);
-  assert.equal(isNmpz(game({ forbidMoving: false })), false);
-  assert.equal(isNmpz(game({ forbidZooming: false })), false);
-  assert.equal(isNmpz(game({ forbidRotating: false })), false);
+test("gameMode tells Moving, NM and NMPZ apart", () => {
+  assert.equal(gameMode(game()), "nmpz");
+  assert.equal(gameMode(game({ forbidMoving: false })), "moving");
+  assert.equal(gameMode(game({ forbidMoving: false, forbidZooming: false, forbidRotating: false })), "moving");
+  assert.equal(gameMode(game({ forbidZooming: false, forbidRotating: false })), "nm");
+  assert.equal(gameMode(game({ forbidZooming: false })), "nm");
+  assert.equal(gameMode(game({ forbidRotating: false })), "nm");
 });
 
 test("decodePanoId turns hex into ascii", () => {
@@ -35,8 +37,14 @@ test("missesFromGame keeps rounds under threshold", () => {
   assert.equal(misses.length, 1);
   assert.deepEqual(misses[0], {
     lat: 3, lng: 4, heading: 90, pitch: -2, zoom: 0, panoId: "CD",
-    extra: { tags: ["A Community World", "1200"] },
+    extra: { tags: ["A Community World", "1200", "NMPZ"] },
   });
+});
+
+test("misses are tagged with the mode they were played in", () => {
+  const tag = (g) => missesFromGame(g, 3500)[0].extra.tags[2];
+  assert.equal(tag(game({ forbidMoving: false })), "Moving");
+  assert.equal(tag(game({ forbidZooming: false, forbidRotating: false })), "NM");
 });
 
 test("missesFromGame ignores rounds without a guess", () => {
