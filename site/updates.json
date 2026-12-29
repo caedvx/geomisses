@@ -3,9 +3,9 @@
     "geomisses@caedvx.com": {
       "updates": [
         {
-          "version": "0.2.0",
-          "update_link": "https://geomisses.caedvx.com/geomisses-0.2.0.xpi",
-          "update_hash": "sha256:57a24ee467784484cf0105ef7e2b70583debd0f6cbc534e5c0c06164b2fba3e4"
+          "version": "0.3.0",
+          "update_link": "https://geomisses.caedvx.com/geomisses-0.3.0.xpi",
+          "update_hash": "sha256:261bf3bf89c6f235ae927a08eb21e676d4cf9adf3c6f1fcf43244fa6404afcab"
         }
       ]
     }

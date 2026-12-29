@@ -1,3 +1,4 @@
+import { browser } from "./browser.js";
 import { makeFetchJson, getLikedMapIds } from "./api.js";
 import { DEFAULTS } from "./core.js";
 import { handleGuess } from "./handleGuess.js";
@@ -54,13 +55,30 @@ function readResponse(requestId, onJson) {
   filter.onerror = () => filter.disconnect();
 }
 
-browser.webRequest.onBeforeRequest.addListener(
-  (details) => {
-    if (details.method !== "POST" || details.tabId < 0 || !GUESS_URL.test(details.url)) return;
-    readResponse(details.requestId, (game) => {
-      if (game?.player?.guesses) run(game, details.tabId).catch((e) => console.error("GeoMisses", e));
-    });
-  },
-  { urls: ["https://www.geoguessr.com/api/v3/games/*"] },
-  ["blocking"],
-);
+function onGuess(game, tabId) {
+  if (game?.player?.guesses) return run(game, tabId).catch((e) => console.error("GeoMisses", e));
+}
+
+if (browser.webRequest?.filterResponseData) {
+  browser.webRequest.onBeforeRequest.addListener(
+    (details) => {
+      if (details.method !== "POST" || details.tabId < 0 || !GUESS_URL.test(details.url)) return;
+      readResponse(details.requestId, (game) => onGuess(game, details.tabId));
+    },
+    { urls: ["https://www.geoguessr.com/api/v3/games/*"] },
+    ["blocking"],
+  );
+} else {
+  browser.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg?.type !== "guess" || !sender.tab) return;
+    let game;
+    try {
+      game = JSON.parse(msg.text);
+    } catch {
+      return;
+    }
+    // Answering only when done keeps the service worker alive while it saves.
+    Promise.resolve(onGuess(game, sender.tab.id)).then(() => reply());
+    return true;
+  });
+}

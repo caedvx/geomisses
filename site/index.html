@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GeoMisses · Save the GeoGuessr rounds you miss</title>
-<meta name="description" content="Firefox extension that saves every GeoGuessr round you miss into your own map, so you can drill your weak spots. Works for Moving, NM and NMPZ.">
+<meta name="description" content="Browser extension that saves every GeoGuessr round you miss into your own map, so you can drill your weak spots. Works for Moving, NM and NMPZ.">
 <link rel="canonical" href="https://geomisses.caedvx.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://geomisses.caedvx.com/">
 <meta property="og:site_name" content="GeoMisses">
 <meta property="og:title" content="GeoMisses · Save the GeoGuessr rounds you miss">
-<meta property="og:description" content="Firefox extension that saves every GeoGuessr round you miss into your own map, so you can drill your weak spots. Works for Moving, NM and NMPZ.">
+<meta property="og:description" content="Browser extension that saves every GeoGuessr round you miss into your own map, so you can drill your weak spots. Works for Moving, NM and NMPZ.">
 <meta property="og:image" content="https://geomisses.caedvx.com/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "GeoMisses", "url": "https://geomisses.caedvx.com/", "description": "Firefox extension that saves every GeoGuessr round you miss into your own map, so you can drill your weak spots. Works for Moving, NM and NMPZ.", "inLanguage": "en", "applicationCategory": "BrowserApplication", "operatingSystem": "Firefox", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SEK"}, "author": {"@type": "Person", "name": "CAEDVX", "url": "https://caedvx.com/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "GeoMisses", "url": "https://geomisses.caedvx.com/", "description": "Browser extension that saves every GeoGuessr round you miss into your own map, so you can drill your weak spots. Works for Moving, NM and NMPZ.", "inLanguage": "en", "applicationCategory": "BrowserApplication", "operatingSystem": "Firefox, Chrome, Edge, Brave, Opera, Vivaldi", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "SEK"}, "author": {"@type": "Person", "name": "CAEDVX", "url": "https://caedvx.com/"}}</script>
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
@@ -137,9 +137,17 @@ h2{font:400 clamp(24px,2.7vw,34px)/1.15 "Caedvx Display",Geist,sans-serif;font-f
 .col h3{font-size:17px;font-weight:650;letter-spacing:-.01em;margin:0 0 8px}
 .col p{color:var(--ink2);margin:0}
 .col b{color:var(--ink);font-weight:600}
-.install{padding:44px 44px 40px}
+.install{padding:44px 44px 36px;scroll-margin-top:24px}
+.pick{grid-template-columns:repeat(2,1fr);max-width:320px;margin:18px 0 0}
+.pick label{height:34px;font-size:13.5px}
+.install:has(#b-firefox:checked) .for-chromium,.install:has(#b-chromium:checked) .for-firefox{display:none}
+.ask{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;margin-top:40px;padding-top:28px;border-top:1px solid var(--hair)}
+.ask h3{font-size:17px;font-weight:600;letter-spacing:-.01em;margin:0 0 4px}
+.ask p{color:var(--ink2);margin:0}
+.ask p a{color:var(--ink);text-decoration-color:rgb(255 255 255/.3);text-underline-offset:3px}
+.btn.quiet{flex:none;height:42px;padding:0 18px;color:var(--ink);background:#2a2a2d;box-shadow:inset 0 0 0 1px rgb(255 255 255/.22)}
+@media (hover:hover){.btn.quiet:hover{background:#363639}}
 .install .band-head p{margin-top:0}
-.install .band-head .cta-note{margin-top:12px}
 section.band.raised{border-top:0;padding-top:8px}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
 .fact{display:grid;grid-template-columns:150px 1fr;gap:16px;padding-block:20px;border-top:1px solid var(--line)}
@@ -162,7 +170,7 @@ nav .small a,footer a{color:var(--ink2);text-decoration:none}
   .col{border-right:0;margin:0;padding:24px 0;border-top:1px solid var(--line)}
   .col:first-child{border-top:0;padding-top:0}
 }
-@media (max-width:600px){.install{padding:28px 22px 12px}section.band{padding-block:40px 44px}.band-head{margin-bottom:28px}.hero{padding-bottom:64px}}
+@media (max-width:600px){.install{padding:28px 22px 26px}.ask{flex-direction:column;align-items:flex-start;margin-top:8px}section.band{padding-block:40px 44px}.band-head{margin-bottom:28px}.hero{padding-bottom:64px}}
 @media (max-width:480px){
   .fact{grid-template-columns:1fr;gap:4px}
   .popup{width:calc(100% - 40px)}
@@ -189,11 +197,11 @@ nav .small a,footer a{color:var(--ink2);text-decoration:none}
       <p class="claim">Every round you miss, saved. <span>Drill them later.</span></p>
       <p class="lede">Play a map you've liked in Moving, NM or NMPZ. Each round under your threshold goes straight into your own GeoGuessr map, tagged with where it came from and what you scored.</p>
       <div class="cta">
-        <a class="btn" id="install" href="geomisses-0.2.0.xpi">
+        <a class="btn" id="install" href="geomisses-0.3.0.xpi">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
-          Add to Firefox
+          <span id="install-label">Add to Firefox</span>
         </a>
-        <span class="cta-note">Version 0.2.0, signed by Mozilla.<br>Firefox 142 or newer.</span>
+        <span class="cta-note" id="install-note">Version 0.3.0. For Firefox, Chrome,<br>Edge, Brave, Opera and Vivaldi.</span>
       </div>
     </div>
 
@@ -264,7 +272,7 @@ nav .small a,footer a{color:var(--ink2);text-decoration:none}
       <div class="fact"><dt>What it reads</dt><dd>The game response GeoGuessr returns <b>after each guess</b>: the rounds you've already played and their scores.</dd></div>
       <div class="fact"><dt>Where it writes</dt><dd>Only the map you pasted, through your own logged-in GeoGuessr session. <b>No other server.</b></dd></div>
       <div class="fact"><dt>Duplicates</dt><dd>Skips a miss with the same panorama or within <b>15&nbsp;m</b> of a spot already on the map.</dd></div>
-      <div class="fact"><dt>Data collected</dt><dd><b>None.</b> Settings stay in Firefox's local storage.</dd></div>
+      <div class="fact"><dt>Data collected</dt><dd><b>None.</b> Settings stay in your browser.</dd></div>
       <div class="fact"><dt>Shrink guard</dt><dd>Refuses any save that would leave the map with fewer locations than before.</dd></div>
       <div class="fact"><dt>Tags</dt><dd>Each saved spot is tagged with the source map, your score and the mode, e.g. <b>A Community World, 1941, NMPZ</b>.</dd></div>
     </dl>
@@ -273,21 +281,31 @@ nav .small a,footer a{color:var(--ink2);text-decoration:none}
 
 <section class="band raised">
   <div class="wrap">
-    <div class="plane install">
+    <div class="plane install" id="get">
     <div class="band-head">
       <div>
         <h2>Install</h2>
-        <p class="cta-note">Version 0.2.0, signed by Mozilla.<br>Firefox 142 or newer.</p>
+        <div class="p-modes pick" role="radiogroup" aria-label="Your browser">
+          <label><input type="radio" name="b" id="b-firefox" checked>Firefox</label>
+          <label><input type="radio" name="b" id="b-chromium">Chrome and others</label>
+        </div>
       </div>
-      <div>
-        <p>GeoMisses is signed by Mozilla but not listed on the add-ons store, so Firefox asks once before installing it. After that it updates itself.</p>
-        <a class="btn" href="geomisses-0.2.0.xpi">
+      <div class="for-firefox">
+        <p>Version 0.3.0, signed by Mozilla, for Firefox 142 or newer. It isn't on the add-ons store, so Firefox asks once before installing it. After that it updates itself.</p>
+        <a class="btn" href="geomisses-0.3.0.xpi">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
           Add to Firefox
         </a>
       </div>
+      <div class="for-chromium">
+        <p>Version 0.3.0, for Chrome, Edge, Brave, Opera, Vivaldi and other Chromium browsers. It isn't in the Chrome store yet, so you load it by hand and come back here for new versions.</p>
+        <a class="btn" href="geomisses-0.3.0-chromium.zip">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+          Download for Chrome
+        </a>
+      </div>
     </div>
-    <div class="cols">
+    <div class="cols for-firefox">
       <div class="col">
         <div class="k">1</div>
         <h3>Add to Firefox</h3>
@@ -304,6 +322,30 @@ nav .small a,footer a{color:var(--ink2);text-decoration:none}
         <p>Refresh any open GeoGuessr tabs so the extension can see your next guess.</p>
       </div>
     </div>
+    <div class="cols for-chromium">
+      <div class="col">
+        <div class="k">1</div>
+        <h3>Unpack the download</h3>
+        <p>Unpack the zip into a folder you will keep. The browser runs the extension from there, so deleting the folder removes it.</p>
+      </div>
+      <div class="col">
+        <div class="k">2</div>
+        <h3>Load it</h3>
+        <p>Open <b>chrome://extensions</b>, turn on <b>Developer mode</b>, press <b>Load unpacked</b> and pick that folder.</p>
+      </div>
+      <div class="col">
+        <div class="k">3</div>
+        <h3>Reload GeoGuessr</h3>
+        <p>Refresh any open GeoGuessr tabs so the extension can see your next guess.</p>
+      </div>
+    </div>
+    <div class="ask">
+      <div>
+        <h3>On a different browser?</h3>
+        <p>Tell me which one at <a href="mailto:caedvx@proton.me?subject=GeoMisses%20for%20my%20browser&amp;body=Browser%3A%20%0ADevice%3A%20">caedvx@proton.me</a> and I'll see if I can support it.</p>
+      </div>
+      <a class="btn quiet" href="mailto:caedvx@proton.me?subject=GeoMisses%20for%20my%20browser&amp;body=Browser%3A%20%0ADevice%3A%20">Request a browser</a>
+    </div>
     </div>
   </div>
 </section>
@@ -316,6 +358,15 @@ nav .small a,footer a{color:var(--ink2);text-decoration:none}
 </footer>
 
 <script>
+const CHROMIUM = /Edg\//.test(navigator.userAgent) ? "Edge" : /OPR\//.test(navigator.userAgent) ? "Opera" : /Chrome\//.test(navigator.userAgent) ? "Chrome" : null;
+const PHONE = /Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
+if (CHROMIUM || PHONE) {
+  document.getElementById(CHROMIUM ? "b-chromium" : "b-firefox").checked = true;
+  document.getElementById("install").href = "#get";
+  document.getElementById("install-label").textContent = PHONE ? "How to install" : `Get it for ${CHROMIUM}`;
+  if (PHONE) document.getElementById("install-note").textContent = "GeoMisses needs a browser on a computer.";
+}
+
 const ROUNDS = [
   ["Kenya", "38 km", 4876],
   ["Bhutan", "1,412 km", 1941],

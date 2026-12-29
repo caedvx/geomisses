@@ -1,3 +1,4 @@
+import { browser } from "../src/browser.js";
 import { DEFAULTS, MODES, parseMapId } from "../src/core.js";
 
 const HOST = { origins: ["https://www.geoguessr.com/*"] };
@@ -11,6 +12,11 @@ function ago(at) {
   return `${Math.round(s / 86400)} d ago`;
 }
 
+function fillSlider() {
+  const s = $("slider");
+  s.style.setProperty("--p", `${((s.value - s.min) / (s.max - s.min)) * 100}%`);
+}
+
 async function load() {
   const { settings: stored, status, lastSave, totalAdded = 0 } = await browser.storage.local.get(["settings", "status", "lastSave", "totalAdded"]);
   const settings = { ...DEFAULTS, ...stored };
@@ -18,6 +24,7 @@ async function load() {
   $("state").textContent = settings.enabled ? "On" : "Off";
   document.body.classList.toggle("off", !settings.enabled);
   $("threshold").value = $("slider").value = settings.threshold;
+  fillSlider();
   if ($("save").disabled) $("map").value = settings.mapId ? `https://www.geoguessr.com/map-maker/${settings.mapId}` : "";
   $("mapLink").hidden = !settings.mapId;
   if (settings.mapId) $("mapLink").href = `https://www.geoguessr.com/maps/${settings.mapId}`;
@@ -62,7 +69,7 @@ $("threshold").addEventListener("change", (e) => {
   update({ threshold: Math.min(5000, Math.max(100, n || DEFAULTS.threshold)) });
 });
 for (const m in MODES) $(m).addEventListener("change", (e) => update({ modes: { ...settings.modes, [m]: e.target.checked } }));
-$("slider").addEventListener("input", (e) => { $("threshold").value = e.target.value; });
+$("slider").addEventListener("input", (e) => { $("threshold").value = e.target.value; fillSlider(); });
 $("slider").addEventListener("change", (e) => update({ threshold: Number(e.target.value) }));
 $("grant").addEventListener("click", async () => {
   showAccess(await browser.permissions.request(HOST));
